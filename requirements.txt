@@ -1,0 +1,16 @@
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+numpy
+pandas
+matplotlib
+Pillow
+simplekml
+folium
+exifread
+reportlab
+ttkbootstrap
+torch
+torchvision
+rasterio
+gradio
+PySide6
