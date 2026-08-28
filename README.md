@@ -118,6 +118,7 @@ A 22-epoch fine-tune on fresh data was expected to improve on the production mod
    - `detection_apps/simple_gui.py` — A simpler Tkinter-based, JPG-folder-only alternative / early version.
    - `detection_apps/test_app/solar_anomaly_app.py` — A PyInstaller-packageable, tabbed (JPG / GeoTIFF) simple desktop app variant (includes the `.spec` file).
    - `training_tools/exif_gps_report.py`, `training_tools/white_hot.py`, `training_tools/tiled_detection_experiment.py` — Helper/experimental scripts: EXIF/GPS + KML generation, grayscale (white-hot) conversion, tiled/overlapping detection experiments.
+   - `training_tools/profile_dataset.py`, `training_tools/build_clean_dataset.py` — Audit a YOLO dataset (unique-source count, label integrity, class balance, train/val/test leakage) and rebuild a clean, leak-free, class-stratified re-split. See [docs/DATA_PROFILE.md](docs/DATA_PROFILE.md).
 4. **`detection_apps/solar_inspector.py`** is the most up-to-date/comprehensive version: a single file offering 4 modes — JPG Folder, GeoTIFF, Auto-Label, and Model Training — runnable via GUI or CLI (`argparse`). It also does tiling + cross-tile NMS (`torchvision.ops.nms`) for more robust detection on large images.
 
 ## Tech Stack
