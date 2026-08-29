@@ -69,9 +69,35 @@ python training_tools/build_clean_dataset.py \
 (Datasets are git-ignored; this script + `DATASET_CARD.md` in the output folder are the
 reproducible record.)
 
+## The leakage, measured
+
+Three models scored on the clean `test` split — the only split that no model trained on,
+except that the two trained on the *original* data did see those photos there (as
+augmented copies):
+
+| model | trained on | clean-test mAP50 | its own val mAP50 |
+|---|---|---|---|
+| production (yolo11s) | original | 0.9397 | — |
+| yolo12s, 70 ep | original | 0.8855 | 0.7307 |
+| yolo12s, 70 ep | clean split | **0.5818** | 0.6320 |
+
+The middle row is the proof. A model should not score **15 points higher** on a held-out
+test set than on its own validation set. It does here because that "test" set contains
+photos it trained on, while its own val — drawn from the original, leaky split — is at
+least partly honest. Production's 0.9397 is the same effect, larger.
+
+The bottom row is the only number with no contamination anywhere in it.
+
+**But it is also undertrained, not overfit.** Both 70-epoch runs were still climbing when
+they stopped (clean: +0.043 mAP50 over its last 15 epochs, val box-loss minimum at the
+final epoch). Equal epochs is not equal training when one set has 4× the files: the clean
+run saw a quarter of the gradient steps. A 300-epoch clean run is the fair test, and until
+it finishes, **0.5818 is a floor, not the ceiling**.
+
 ## Next steps ranked
 
-1. Train on `28_08_2026`; the leak-free val mAP is the honest number to track from now on.
+1. Track the clean-split mAP from now on and retire the old numbers. The README's 0.725
+   was measured on a split that shares 47 source photos with its training set.
 2. Grow the rare classes semi-automatically: `training_tools/autolabel.py` pre-labels the
    raw thermal folders with the current model, then `detection_apps/label_review.py` to
    correct — far cheaper than annotating from zero.
