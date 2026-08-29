@@ -88,11 +88,44 @@ least partly honest. Production's 0.9397 is the same effect, larger.
 
 The bottom row is the only number with no contamination anywhere in it.
 
-**But it is also undertrained, not overfit.** Both 70-epoch runs were still climbing when
-they stopped (clean: +0.043 mAP50 over its last 15 epochs, val box-loss minimum at the
-final epoch). Equal epochs is not equal training when one set has 4× the files: the clean
-run saw a quarter of the gradient steps. A 300-epoch clean run is the fair test, and until
-it finishes, **0.5818 is a floor, not the ceiling**.
+Both 70-epoch runs were still climbing when they stopped, so that figure was a floor, not
+a ceiling — equal epochs is not equal training when one set has 4× the files. The fair
+test was a long run on the clean data.
+
+### The long run settles it
+
+300 epochs requested, **stopped at 264** by early stopping. Best validation mAP50 **0.6546
+at epoch 178**; test mAP50 **0.5995**.
+
+| epoch | 25 | 50 | 70 | 100 | 150 | 200 | 250 |
+|---|---|---|---|---|---|---|---|
+| val mAP50 | 0.443 | 0.525 | 0.576 | 0.601 | 0.627 | 0.619 | 0.613 |
+
+It converged and then began to overfit — validation box-loss bottomed out at epoch 212 and
+rose after. Quadrupling the epochs bought **+0.018 test mAP50** (0.5818 → 0.5995).
+
+**≈0.60 test / ≈0.65 val is the real ceiling for 2,041 unique training images.** Every
+number above it in this project's history — the README's 0.725 included — came from
+evaluating on photos the model had trained on.
+
+Per-class on the honest test split:
+
+| class | mAP50 | | class | mAP50 |
+|---|---|---|---|---|
+| SingleByPassed | 0.891 | | SingleHotSpot | 0.606 |
+| MultiByPassed | 0.778 | | Shadow | 0.560 |
+| MultiHotSpot | 0.669 | | StringOpenCircuit | 0.537 |
+| SingleDiode | 0.612 | | **MultiDiode** | **0.406** |
+| | | | **StringReversedPolarity** | **0.337** |
+
+### What this rules out
+
+Three architectures (yolo11s, yolo12s, yolo11m) all land within 0.005 of each other on the
+old split. Four times the epochs moves the clean number by 0.018. De-duplication and a
+leak-free re-split do not raise it either — they only stop it being overstated.
+
+The remaining lever is the data itself: 2,371 unique photos, and rare classes that live in
+a few dozen scenes.
 
 ## Next steps ranked
 
