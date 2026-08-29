@@ -118,14 +118,73 @@ Per-class on the honest test split:
 | SingleDiode | 0.612 | | **MultiDiode** | **0.406** |
 | | | | **StringReversedPolarity** | **0.337** |
 
+### Two different problems, not one
+
+Splitting the 264-epoch model's error into *did not find it* vs *found it and named it
+wrong* (IoU 0.5, conf 0.25, on the clean test split):
+
+| class | n | found | of those, named right |
+|---|---|---|---|
+| SingleByPassed | 117 | 91.5 % | 96.3 % |
+| MultiHotSpot | 154 | 87.7 % | 84.4 % |
+| **MultiDiode** | 37 | **86.5 %** | **59.4 %** |
+| **SingleDiode** | 67 | **85.1 %** | **52.6 %** |
+| MultiByPassed | 13 | 84.6 % | 81.8 % |
+| SingleHotSpot | 96 | 75.0 % | 84.7 % |
+| StringOpenCircuit | 45 | 73.3 % | 93.9 % |
+| Shadow | 55 | 67.3 % | 100 % |
+| StringReversedPolarity | 5 | 60.0 % | 100 % |
+
+*(the last two rows rest on 5 and 13 instances — treat as indicative)*
+
+The diode classes are **found more often than average and named worse than anything else**.
+Where they go wrong is almost entirely into the hot-spot classes:
+
+```
+SingleDiode  -> MultiHotSpot   23     <- the single largest error in the model
+MultiHotSpot <-> SingleHotSpot 11+11
+MultiDiode   -> MultiHotSpot    9
+MultiHotSpot -> SingleDiode     8
+```
+
+That is the same boundary the box-size histograms flagged (MultiDiode↔MultiHotSpot
+distribution overlap 0.79, SingleDiode↔SingleHotSpot 0.65).
+
+So the low `MultiDiode` mAP is **not** a detection failure. Shadow, StringOpenCircuit and
+StringReversedPolarity are the opposite case — named perfectly whenever found, but found
+only 60-73 % of the time. Those two need different fixes: a classifier for the first, more
+data for the second.
+
 ### What this rules out
 
 Three architectures (yolo11s, yolo12s, yolo11m) all land within 0.005 of each other on the
 old split. Four times the epochs moves the clean number by 0.018. De-duplication and a
 leak-free re-split do not raise it either — they only stop it being overstated.
 
-The remaining lever is the data itself: 2,371 unique photos, and rare classes that live in
-a few dozen scenes.
+Collapsing all nine classes into one `Anomaly` class does not help either. Trained the same
+way and scored on localisation alone (the 9-class model's boxes collapsed to one class so
+both answer the same question), the two are within noise of each other:
+
+| conf | 1-class recall / F1 | 9-class recall / F1 |
+|---|---|---|
+| 0.15 | 0.868 / 0.642 | 0.854 / 0.678 |
+| 0.25 | 0.839 / 0.716 | 0.827 / 0.710 |
+| 0.40 | 0.739 / 0.737 | 0.781 / 0.743 |
+
+Removing the naming pressure does not make the detector find more. (The 1-class model got
+there in 70 epochs against the other's 264, which is a small efficiency win, not a
+capability one.)
+
+### What is left
+
+- **A second-stage classifier**, for the diode↔hot-spot naming failure. The detector
+  already localises those boxes; something else should name them. Raptor Maps supplies
+  1,674 consistently-labelled diode crops against our 374 (see
+  [EXTERNAL_DATA.md](EXTERNAL_DATA.md)).
+- **Ensembling.** Weighted box fusion of two checkpoints raised per-class precision by
+  10-28 points at equal recall — the only training-side change measured so far that helps.
+- **Data**, for the classes that are missed rather than mislabelled: 2,371 unique photos,
+  and `StringReversedPolarity` living in about 36 scenes.
 
 ## Next steps ranked
 
