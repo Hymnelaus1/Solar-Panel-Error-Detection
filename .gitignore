@@ -52,3 +52,6 @@ anomaly_metadata.csv
 # --- PyInstaller ---
 *.spec.bak
 .etiket_kontrol_durum.json
+
+# --- External datasets (downloaded, see docs/EXTERNAL_DATA.md) ---
+external_data/
